@@ -1,17 +1,18 @@
 """Guarded TUM EMG clock decoding and empirically checked pulse alignment."""
 import numpy as np
 from scipy.io import loadmat
-from ._matlab import _tum_workspace
+from ._matlab import _tum_workspace, _opaque_parts
 
 
 def read_emg_record(path):
     """Return the validated clock, full source array, and clock metadata."""
     d=loadmat(path,simplify_cells=True)
-    handle=d.get('None')
+    # New SciPy preserves the MATLAB variable name; older versions used 'None'.
+    handle=d.get('refaraw',d.get('None'))
     if type(handle).__name__!='MatlabOpaque': raise ValueError('Unsupported EMG MAT layout')
-    h=handle.ravel()[0]
+    class_name,h=_opaque_parts(handle)
     expected=np.array([3707764736,2,1,1,1,5],dtype=np.uint32)
-    if h['s2']!=b'timeseries' or not np.array_equal(h['arr'].ravel(),expected):
+    if class_name!='timeseries' or not np.array_equal(h,expected):
         raise ValueError('Unsupported EMG timeseries handle')
     s=_tum_workspace(d['__function_workspace__'])
     if len(s)!=21: raise ValueError('Unsupported uniform EMG MCOS property layout')

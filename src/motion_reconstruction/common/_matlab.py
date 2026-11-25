@@ -32,6 +32,30 @@ class Motion:
 
 
 
+def _opaque_parts(value):
+    """Normalize old/new SciPy MatlabOpaque fields without relaxing MCOS checks."""
+    record = np.asarray(value).reshape(-1)
+    if len(record) != 1:
+        raise ValueError('Expected one MATLAB opaque object.')
+    record = record[0]
+    fields = record.dtype.names or ()
+    if {'s1', 's2', 'arr'}.issubset(fields):
+        system, class_name, metadata = record['s1'], record['s2'], record['arr']
+    elif {'_TypeSystem', '_Class', '_ObjectMetadata'}.issubset(fields):
+        system, class_name, metadata = (record['_TypeSystem'], record['_Class'],
+                                        record['_ObjectMetadata'])
+    else:
+        raise ValueError(f'Unsupported MATLAB opaque fields: {fields}')
+
+    def text(value):
+        value = np.asarray(value).item()
+        return value.decode('ascii') if isinstance(value, bytes) else str(value)
+
+    if text(system) != 'MCOS':
+        raise ValueError('Expected the MATLAB MCOS type system.')
+    return text(class_name), np.asarray(metadata).ravel()
+
+
 def _tum_workspace(payload):
     """Read the embedded MAT stream; private SciPy API is isolated here."""
     from scipy.io.matlab._mio5 import MatFile5Reader
@@ -44,9 +68,9 @@ def _tum_workspace(payload):
     stream.seek(8)
     header, _ = reader.read_var_header()
     wrapper = reader.read_var_array(header, process=False).flat[0].MCOS
-    if wrapper['s2'][0] != b'FileWrapper__':
+    class_name, slots = _opaque_parts(wrapper)
+    if class_name != 'FileWrapper__':
         raise ValueError('Expected a TUM MCOS FileWrapper object.')
-    slots = wrapper['arr'][0].ravel()
     if np.asarray(slots[0], dtype=np.uint8).tobytes()[:4] != b'\x02\x00\x00\x00':
         raise ValueError('Unsupported TUM MCOS property-table version.')
     return slots
@@ -83,9 +107,9 @@ def read_tum(path):
             if slots is None:
                 data, time = ts['Data'], ts['Time']
             else:
-                handle = ts.ravel()[0]
+                class_name, handle = _opaque_parts(ts)
                 expected = [3707764736, 2, 1, 1, 5 * index + 1, 5]
-                if handle['s2'] != b'timeseries' or not np.array_equal(handle['arr'].ravel(), expected):
+                if class_name != 'timeseries' or not np.array_equal(handle, expected):
                     raise ValueError(f'Unexpected timeseries handle for {names[-1]}.')
                 b = 19 * index
                 for offset, obj, cls in [(5, 3, 1), (7, 2, 2), (15, 4, 3), (19, 5, 4)]:

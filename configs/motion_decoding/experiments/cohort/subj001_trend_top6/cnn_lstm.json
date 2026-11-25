@@ -1,0 +1,59 @@
+{
+  "schema": "tum-motion-decoding-config-v1",
+  "version": "v001",
+  "model": "cnn_lstm",
+  "target": "angle",
+  "selection_strategy": "bidirectional_repeat_cv",
+  "decoding_mode": "joint",
+  "subject": 1,
+  "emg_root": "outputs/TUM/emg_preprocessed/v002_hu2018_with_rest",
+  "reconstruction_root": "outputs/TUM/reconstruction/tum_native/v002_anchored7",
+  "output": "outputs/TUM/motion_decoding/experiments/cohort/subj001_trend_top6/cnn_lstm",
+  "sample_rate_hz": 2000.0,
+  "window_ms": 200.0,
+  "step_ms": 10.0,
+  "extra_delay_ms": 0.0,
+  "use_edge_valid": true,
+  "filter_by_relative_valid": false,
+  "alignment_policy": "finite_angles_v1",
+  "channels": [
+    {"name": "BICl", "bipolar_index_1based": 11},
+    {"name": "BICs", "bipolar_index_1based": 12},
+    {"name": "TRClg", "bipolar_index_1based": 13},
+    {"name": "TRClt", "bipolar_index_1based": 14},
+    {"name": "BRD", "bipolar_index_1based": 27},
+    {"name": "PRNT", "bipolar_index_1based": 15},
+    {"name": "FCR", "bipolar_index_1based": 16},
+    {"name": "FCU", "bipolar_index_1based": 17},
+    {"name": "ECR", "bipolar_index_1based": 28},
+    {"name": "ECU", "bipolar_index_1based": 23}
+  ],
+  "targets": ["EL_FE_FUNC", "FA_TWIST_PROXY", "WR_FE_FUNC", "WR_RD_FUNC"],
+  "cohort": [
+    {"task": 19, "train": 60, "validation": 61, "test": 62},
+    {"task": 22, "train": 70, "validation": 71, "test": 72},
+    {"task": 17, "train": 54, "validation": 55, "test": 56},
+    {"task": 14, "train": 45, "validation": 46, "test": 47},
+    {"task": 13, "train": 42, "validation": 43, "test": 44},
+    {"task": 21, "train": 67, "validation": 68, "test": 69}
+  ],
+  "standardization": "training_mean_std",
+  "trial_weighting": "equal_total_weight",
+  "postprocessing": "none",
+  "network": {"conv_filters": 32, "kernel_time": 12, "lstm_layers": 3, "lstm_hidden": 64, "fc_hidden": 32, "dropout": 0.2},
+  "training": {
+    "learning_rate": 0.000148, "batch_size": 128, "max_epochs": 100, "patience": 20, "min_delta": 1e-05, "gradient_clip": 1.0, "seeds": [42, 2026, 3407],
+    "representative_seed": 42, "weight_decay": 0.0, "num_workers": 0, "precision": "float32"
+  },
+  "visualization_tasks": [19, 22, 17, 14, 13, 21],
+  "cohort_selection": {
+    "name": "global_top6_forearm_wrist_deviation_subj001", "subject": 1,
+    "ranking_source": "outputs/TUM/reconstruction/comparisons/legacy_g99_vs_v002_trends_v001/rankings_forearm_wrist_deviation/task_ranking.csv",
+    "ranking_sha256": "f994a70d58575a8af0ce685c31ff55570f52b2c2273afc13d0364127b0d3fb90", "method": "combined", "rank_column": "pearson_rank", "top_k": 6,
+    "task_order": [19, 22, 17, 14, 13, 21], "unavailable_records": [],
+    "ranking_scope": "all six subjects, equal forearm twist and wrist deviation Pearson; quality; IK/EKF-common eligible trial-angle observations; non-Task0; ROM>=5 deg; analyzable duration>=1 s",
+    "repeat_definition": "native report job.repeat, position in official valid Kinematics list; matching trial EMG"
+  },
+  "experiment": {"scope": "experiment", "factor": "cohort", "condition": "subj001_trend_top6"},
+  "target_options": {"angle": {}, "velocity": {"derivative": {"sample_rate_hz": 500.0, "window_samples": 51, "polyorder": 3}}}
+}

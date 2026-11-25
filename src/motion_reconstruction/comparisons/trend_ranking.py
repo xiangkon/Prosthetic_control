@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 import numpy as np
 
-from ..legacy_g99.viewer import TASK_LABELS
+from src.visualization.reconstruction.legacy_g99 import TASK_LABELS
 from ..paths import COMPARISON_ROOT
 from ..tum_native.schema import Q_NAMES, sha256, write_json
 from .trend_analysis import write_csv

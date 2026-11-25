@@ -13,8 +13,9 @@ from .functional_axes import calibrate_axes
 from .model import decompose
 from .observations import load_motion, prepare, tasks, track
 from .provenance import runtime_fingerprint
+from .emg_alignment import aligned_angles, alignment_metadata, alignment_is_current, refresh_alignment
 from .schema import PROJECT, DATA_ROOT, Q_NAMES, SEGMENTS, canonical_hash, finite_stat, sha256, write_json
-from ..common.emg_sync import read_emg_clock, infer_pulse_alignment, resample_estimates
+from ..common.emg_sync import read_emg_clock, infer_pulse_alignment
 from ..paths import NATIVE_ROOT
 
 SCHEMA = 'tum-native-functional7-v2'
@@ -98,13 +99,10 @@ def reconstruct_v2(source, job, model, config, output, emg, fingerprint, source_
                 emg_source = source.parent.parent/'EMG'/source.name
                 target, pulse, metadata = read_emg_clock(emg_source)
                 sync = infer_pulse_alignment(target, pulse, data.t)
-                clean = np.where(quality['relative_valid'], q, np.nan)
-                aligned, flags = resample_estimates(data.t, clean, quality['flags'],
-                    (target-sync['offset_s']) / sync['clock_scale'])
-                valid = np.isfinite(aligned) & ((flags & REJECT) == 0)
-                np.savez_compressed(staging/'emg_aligned_native.npz', t=target, q=aligned, flags=flags,
-                    relative_valid=valid, q_names=np.array(Q_NAMES), schema=np.array(SCHEMA), angle_unit=np.array('rad'))
-                report['sync'] = dict(sync, emg_source_sha256=emg_hash, metadata=metadata)
+                payload = aligned_angles(data.t, q, quality['flags'], target, sync)
+                label_path = staging/'emg_aligned_native.npz'
+                np.savez_compressed(label_path, **payload)
+                report['sync'] = alignment_metadata(dict(sync, emg_source_sha256=emg_hash, metadata=metadata), payload, label_path)
             except (ValueError, OSError) as exc:
                 report['sync'] = dict(status='unavailable', reason=str(exc), emg_source_sha256=emg_hash)
         report['timing_s'] = dict(track=tracked-start, solve=solved-tracked, quality=checked-solved,
@@ -115,7 +113,7 @@ def reconstruct_v2(source, job, model, config, output, emg, fingerprint, source_
 
 
 def _run_trial(arguments):
-    source, job, model, config, output, emg, fingerprint = arguments
+    source, job, model, config, output, emg, fingerprint, realign_only = arguments
     output.parent.mkdir(parents=True, exist_ok=True)
     source_hash = sha256(source)
     emg_file = source.parent.parent/'EMG'/source.name
@@ -123,13 +121,18 @@ def _run_trial(arguments):
     if output.exists():
         report = json.loads((output/'report.json').read_text(encoding='utf-8'))
         sync = report['sync']
-        sync_matches = not emg or not job['paired_emg'] or (
-            sync['status'] != 'not_requested' and sync.get('emg_source_sha256') == emg_hash and
-            (sync['status'] == 'unavailable' or (output/'emg_aligned_native.npz').is_file()))
         if (report['fingerprint'] == fingerprint and report['source_sha256'] == source_hash and
-                report['model_hash'] == canonical_hash(model) and sync_matches and (output/'reconstruction.npz').is_file()):
+                report['model_hash'] == canonical_hash(model) and (output/'reconstruction.npz').is_file()):
+            if emg and job['paired_emg']:
+                if sync.get('emg_source_sha256') not in (None, emg_hash):
+                    raise ValueError('Existing EMG source hash differs from current source')
+                if not alignment_is_current(output, report) and (realign_only or sync['status'] != 'unavailable'):
+                    changed = refresh_alignment(output, fingerprint)
+                    return model['subject'], output.name, 'EMG alignment refreshed' if changed else 'cached'
             return model['subject'], output.name, 'cached'
         raise FileExistsError(f'Existing v002 result differs from requested inputs: {output}; use a separate --output-root')
+    if realign_only:
+        raise FileNotFoundError(f'No existing reconstruction to realign: {output}')
     report = reconstruct_v2(source, job, model, config, output, emg, fingerprint, source_hash, emg_hash)
     return model['subject'], output.name, f"{report['timing_s']['total']:.2f}s, valid={np.round(report['relative_valid_fraction'], 3).tolist()}"
 
@@ -146,7 +149,13 @@ def main(argv=None):
     group.add_argument('--calibrate-only', action='store_true')
     parser.add_argument('--workers', type=int, default=1)
     parser.add_argument('--emg', action='store_true')
+    parser.add_argument('--realign-emg-only', action='store_true',
+                        help='Re-export existing native angles to EMG; never calibrate or reconstruct')
     args = parser.parse_args(argv)
+    if args.realign_emg_only:
+        if args.calibrate_only:
+            parser.error('--realign-emg-only cannot be used with --calibrate-only')
+        args.emg = True
     if not 1 <= args.workers <= 8 or any(not 1 <= s <= 6 for s in args.subjects):
         parser.error('Expected 1–8 workers and subject IDs in 1–6')
     config = json.loads(args.config.read_text(encoding='utf-8'))
@@ -169,13 +178,16 @@ def main(argv=None):
             if model['runtime_fingerprint'] != fingerprint or any(sha256(s['source']) != s['source_sha256'] for s in sources):
                 raise ValueError(f'{path}: calibration input changed; select a separate --output-root')
         else:
+            if args.realign_emg_only:
+                raise FileNotFoundError(f'No existing model to realign: {path}')
             print(f'{subject}: calibrating {config["version"]}', flush=True)
             model = calibrate_v2(folder, jobs, config)
             model['runtime_fingerprint'] = fingerprint
             write_json(path, model)
         for job in selected:
             name = f"trial_{job['trial']:03d}"
-            queue.append((folder/'MoCap'/f'{name}.mat', job, model, config, output/'trials'/name, args.emg, fingerprint))
+            queue.append((folder/'MoCap'/f'{name}.mat', job, model, config, output/'trials'/name,
+                          args.emg, fingerprint, args.realign_emg_only))
 
     def display(rows):
         for subject, trial, status in rows:

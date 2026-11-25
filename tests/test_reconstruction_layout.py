@@ -30,7 +30,8 @@ class LayoutTests(unittest.TestCase):
     def test_existing_native_trial_reuses_without_calibration_or_solving(self):
         from src.motion_reconstruction.tum_native import anchored_pipeline
         with patch.object(anchored_pipeline, 'calibrate_v2', side_effect=AssertionError('must reuse model')), \
-                patch.object(anchored_pipeline, 'reconstruct_v2', side_effect=AssertionError('must reuse trial')):
+                patch.object(anchored_pipeline, 'reconstruct_v2', side_effect=AssertionError('must reuse trial')), \
+                patch.object(anchored_pipeline, 'refresh_alignment', return_value=True):
             anchored_pipeline.main(['--subjects', '1', '--trials', '5', '--emg'])
 
 

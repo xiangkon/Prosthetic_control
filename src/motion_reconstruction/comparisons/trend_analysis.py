@@ -9,7 +9,7 @@ import numpy as np
 from scipy.signal import savgol_filter
 from scipy.stats import spearmanr
 
-from .viewer_data import (V002_ROOT, LEGACY_REJECT, paired_trials, common_frames,
+from src.visualization.comparison.viewer_data import (V002_ROOT, LEGACY_REJECT, paired_trials, common_frames,
     _check_sources, _reference_mapping, _old_thoracohumeral,
     _native_thoracohumeral, _relative_rotvec)
 from ..legacy_g99.model import Model

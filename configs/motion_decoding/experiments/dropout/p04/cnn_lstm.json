@@ -1,0 +1,85 @@
+{
+  "schema": "tum-motion-decoding-config-v1",
+  "version": "v001",
+  "model": "cnn_lstm",
+  "target": "angle",
+  "selection_strategy": "bidirectional_repeat_cv",
+  "decoding_mode": "joint",
+  "subject": 1,
+  "emg_root": "outputs/TUM/emg_preprocessed/v002_hu2018_with_rest",
+  "reconstruction_root": "outputs/TUM/reconstruction/tum_native/v002_anchored7",
+  "output": "outputs/TUM/motion_decoding/experiments/dropout/p04/cnn_lstm",
+  "sample_rate_hz": 2000.0,
+  "window_ms": 200.0,
+  "step_ms": 10.0,
+  "extra_delay_ms": 0.0,
+  "use_edge_valid": true,
+  "filter_by_relative_valid": false,
+  "alignment_policy": "finite_angles_v1",
+  "channels": [
+    {"name": "BICl", "bipolar_index_1based": 11},
+    {"name": "BICs", "bipolar_index_1based": 12},
+    {"name": "TRClg", "bipolar_index_1based": 13},
+    {"name": "TRClt", "bipolar_index_1based": 14},
+    {"name": "BRD", "bipolar_index_1based": 27},
+    {"name": "PRNT", "bipolar_index_1based": 15},
+    {"name": "FCR", "bipolar_index_1based": 16},
+    {"name": "FCU", "bipolar_index_1based": 17},
+    {"name": "ECR", "bipolar_index_1based": 28},
+    {"name": "ECU", "bipolar_index_1based": 23}
+  ],
+  "targets": ["EL_FE_FUNC", "FA_TWIST_PROXY", "WR_FE_FUNC", "WR_RD_FUNC"],
+  "cohort": [
+    {"task": 13, "train": 42, "validation": 43, "test": 44},
+    {"task": 15, "train": 48, "validation": 49, "test": 50},
+    {"task": 2, "train": 8, "validation": 9, "test": 10},
+    {"task": 20, "train": 63, "validation": 64, "test": 65},
+    {"task": 17, "train": 54, "validation": 55, "test": 56},
+    {"task": 12, "train": 39, "validation": 40, "test": 41}
+  ],
+  "standardization": "training_mean_std",
+  "trial_weighting": "equal_total_weight",
+  "postprocessing": "none",
+  "network": {"conv_filters": 32, "kernel_time": 12, "lstm_layers": 3, "lstm_hidden": 64, "fc_hidden": 32, "dropout": 0.4},
+  "training": {
+    "learning_rate": 0.000148, "batch_size": 128, "max_epochs": 100, "patience": 20, "min_delta": 1e-05, "gradient_clip": 1.0, "seeds": [42, 2026, 3407],
+    "representative_seed": 42, "weight_decay": 0.0, "num_workers": 0, "precision": "float32"
+  },
+  "visualization_tasks": [13, 15, 2, 20, 17, 12],
+  "cohort_selection": {
+    "name": "subj001_cnn_lstm_top6",
+    "subject": 1,
+    "top_k": 6,
+    "task_order": [13, 15, 2, 20, 17, 12],
+    "description": "受试者001全任务CNN-LSTM四角RMSE、标准R²、Pearson r名次等权综合排名",
+    "source_document": "docs/数据选择与角度解码排名.md#受试者00128类留出动作综合排名",
+    "original_results_sha256": "ed6365913a1f893cf39ef1818ae3b150955245673f5c5218918b3030570da000",
+    "ranking_run": "all_tasks_fixed100_v001/subj_001",
+    "ranking_date": "2026-11-24",
+    "ranking_protocol": {
+      "train_repeats": [1, 2], "ranking_repeat": 3, "epochs": 100, "seed": 42,
+      "score": "mean of RMSE ascending, R2 descending, signed Pearson descending ranks; ties by R2, RMSE, Task",
+      "aggregation": "four targets equally weighted within task", "quality_filter": false,
+      "input": "10-channel bandpass; 200ms window, 10ms step; edge_valid and four finite labels"
+    },
+    "selected_metrics": [
+      {"task": 13, "rmse_deg": 4.9886, "r2": 0.8878, "pearson": 0.9469, "mean_rank": 4.333},
+      {"task": 15, "rmse_deg": 4.2766, "r2": 0.7872, "pearson": 0.9048, "mean_rank": 4.667},
+      {"task": 2, "rmse_deg": 3.3762, "r2": 0.7147, "pearson": 0.8817, "mean_rank": 5.667},
+      {"task": 20, "rmse_deg": 4.0577, "r2": 0.7056, "pearson": 0.8819, "mean_rank": 6.333},
+      {"task": 17, "rmse_deg": 5.757, "r2": 0.8677, "pearson": 0.935, "mean_rank": 7.333},
+      {"task": 12, "rmse_deg": 5.2009, "r2": 0.6969, "pearson": 0.9126, "mean_rank": 9.0}
+    ],
+    "unavailable_records": [],
+    "repeat_definition": "native report job.repeat; matching trial EMG",
+    "evaluation_scope": "selected-task development comparison; repeat3 informed task selection"
+  },
+  "experiment": {"scope": "experiment", "factor": "dropout", "condition": "p04", "value": 0.4},
+  "target_options": {
+    "angle": {"reference_window_counts": {"train": 3696, "validation": 3919, "test": 3875}},
+    "velocity": {
+      "derivative": {"sample_rate_hz": 500.0, "window_samples": 51, "polyorder": 3},
+      "reference_window_counts": {"train": 3675, "validation": 3894, "test": 3860}
+    }
+  }
+}

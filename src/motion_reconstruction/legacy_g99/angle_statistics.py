@@ -8,7 +8,7 @@ import numpy as np
 
 from ..paths import OUTPUT_ROOT
 from .marker_analysis import write_json
-from .viewer import TASK_LABELS
+from src.visualization.reconstruction.legacy_g99 import TASK_LABELS
 
 ANGLE_NAMES = ['肘屈伸', '前臂旋前旋后', '腕屈伸', '腕桡尺偏']
 PLOT_NAMES = ['q9 Elbow F/E', 'q10 Forearm P/S', 'q11 Wrist F/E', 'q12 Wrist R/U']
