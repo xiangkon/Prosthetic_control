@@ -93,6 +93,7 @@ class SixFeatureTests(unittest.TestCase):
 
     def test_pipeline_uses_sixty_features_and_freezes_before_test(self):
         settings=config();settings.pop('cohort_selection');settings.pop('reference_window_counts',None)
+        settings['channel_masking']={'mode':'standardized_zero','channels':['PRNT','FCR','FCU','ECR','ECU']}
         records=[]
         for row in settings['cohort']:
             for repeat,split in enumerate(['train','validation','test'],1):
@@ -118,6 +119,22 @@ class SixFeatureTests(unittest.TestCase):
             self.assertEqual(seen,['feature_sequence']*9)
             models,_=load_models(folder/'model.pt')
             self.assertTrue(all(m.feature_count==6 for m in models.values()))
+            self.assertTrue(all(m.masked_indices==(5,6,7,8,9) for m in models.values()))
             text=(folder/'REPORT.md').read_text(encoding='utf-8')
             self.assertIn('[B,6,10,20]',text);self.assertIn('threshold',text);self.assertIn('390 ms',text)
             self.assertEqual(len([p for p in folder.iterdir() if p.is_file()]),7)
+
+    def test_mask_removes_all_feature_maps_after_standardization(self):
+        torch.manual_seed(18)
+        model=FeatureCNNLSTMAngle(np.arange(60),np.arange(60)+1,np.zeros(4),np.ones(4),
+                                 masked_indices=[0,4,9]).eval()
+        reference=FeatureCNNLSTMAngle(np.arange(60),np.arange(60)+1,np.zeros(4),np.ones(4)).eval()
+        reference.load_state_dict(model.state_dict(),strict=True)
+        x=torch.randn(2,6,10,20)
+        changed=x.clone();changed[:,:,[0,4,9],:]=123456.
+        filled=x.clone()
+        filled[:,:,[0,4,9],:]=model.x_mean.view(6,10)[None,:,[0,4,9],None]
+        with torch.inference_mode():
+            torch.testing.assert_close(model(x),model(changed),rtol=0,atol=0)
+            torch.testing.assert_close(model(x),reference(filled),rtol=0,atol=0)
+        self.assertEqual(sum(p.numel() for p in model.parameters()),182244)

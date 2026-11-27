@@ -127,5 +127,18 @@ def extract_features(signal, starts, window, features=None, feature_parameters=N
     return result
 
 
+def feature_channel_indices(config):
+    """Select Ridge input channels while retaining full-channel window validation."""
+    names = [c['name'] for c in config['channels']]
+    selected = config.get('feature_channels', names)
+    if 'feature_channels' in config and config.get('model') != 'ridge':
+        raise ValueError('feature_channels is currently supported only by Ridge')
+    if (not isinstance(selected, list) or not selected
+            or any(not isinstance(n, str) or n not in names for n in selected)
+            or len(set(selected)) != len(selected)):
+        raise ValueError('feature_channels must be nonempty unique configured channel names')
+    return [names.index(n) for n in selected]
+
+
 def feature_names(channels, features=None):
     return [f'{kind}_{name}' for kind in validate_features(features) for name in channels]

@@ -14,6 +14,7 @@ from src.motion_reconstruction.tum_native.schema import sha256,Q_NAMES
 from src.motion_reconstruction.paths import PROJECT
 from .data import load_trials
 from .features import validate_feature_parameters
+from .neural_inputs import validate_input_options
 from .evaluation import target_labels,metric_rows,aggregate_rows,write_csv,save_figures
 from .models.cnn_lstm import CNNLSTMAngle,IndependentCNNLSTM,validate_dropout,masked_channel_indices
 from .decoding import decoding_mode,project_trials
@@ -25,6 +26,7 @@ METRICS=('rmse_deg','mae_deg','bias_deg','r2','pearson')
 
 
 def validate_neural_config(config):
+    validate_input_options(config)
     representation=config.get('input_representation','waveform')
     if representation not in ('waveform','feature_sequence'):raise ValueError('Unsupported CNN-LSTM input representation')
     if config['model']!='cnn_lstm' or config['target'] not in ('angle','velocity'):
@@ -32,9 +34,9 @@ def validate_neural_config(config):
     if representation=='waveform' and ('features' in config or 'feature_parameters' in config):raise ValueError('Waveform CNN-LSTM does not use feature vectors')
     if representation=='feature_sequence':
         if (config['target']!='angle' or decoding_mode(config)!='joint' or config.get('features') not in (['RMS','MAV','WL'],['RMS','MAV','WL','DLD','RSM4','WAMP'])
-                or config.get('channel_masking') is not None or type(config.get('sequence_length')) is not int
+                or type(config.get('sequence_length')) is not int
                 or config['sequence_length']<4):
-            raise ValueError('Feature CNN-LSTM requires joint angles, three or six ordered features, >=4 frames and no channel masking')
+            raise ValueError('Feature CNN-LSTM requires joint angles, three or six ordered features and >=4 frames')
         parameters=validate_feature_parameters(config['features'],config.get('feature_parameters'))
         if parameters or 'feature_parameters' in config:config['feature_parameters']=parameters
     if config['target']=='velocity' and config.get('comparison_run'):
@@ -85,9 +87,8 @@ def load_models(path,device='cpu'):
     options={'masked_indices':masked,'window_samples':window_samples}
     if representation=='feature_sequence':
         from .models.feature_cnn_lstm import FeatureCNNLSTMAngle
-        if masked:raise ValueError('Feature checkpoints do not support channel masking')
         decoder=FeatureCNNLSTMAngle
-        options={'sequence_length':payload['config']['sequence_length']}
+        options={'sequence_length':payload['config']['sequence_length'],'masked_indices':masked}
     elif representation!='waveform':raise ValueError('Unsupported saved input representation')
     mode=payload.get('decoding_mode',payload.get('config',{}).get('decoding_mode','joint'))
     if mode not in ('joint','independent'):raise ValueError('Invalid saved decoding mode')
@@ -229,6 +230,26 @@ def write_report(config,output,manifest,mean,std,by_seed):
             f'输入为十通道{window}点带通肌电，历史覆盖{config["window_ms"]:g} ms，10 ms步长，预测窗口末端。',
             f'两次时间池化后LSTM处理{window//4}步；卷积、LSTM层数、隐藏维度和参数量与200 ms波形模型一致。',
             '与390 ms特征序列模型比较时核对共同的group、label_index、t和参考标签；start_index分别表示波形窗口起点和最后一帧特征窗口起点，不作为跨表示相等条件。','']
+    if config.get('window_validity_targets'):
+        lines+=['','## 共同窗口与输出子集','',
+            '窗口有效性使用'+ '、'.join(config['window_validity_targets'])+'的共同有限标签；仅以配置targets中的角度监督模型。',
+            '与四输出主配置比较时，按group、label_index、t核对共同样本，并取主模型的对应输出列。','']
+    if config.get('experiment',{}).get('factor')=='muscle_transfer':
+        lines+=['','## 关联肌肉跨自由度输入','',
+            '保留输入信息：'+ '、'.join(config['experiment']['retained_channels'])+'；输出：'+ '、'.join(config['targets'])+'。',
+            '非保留通道在标准化后置零，输入仍为十通道；卷积与LSTM规格沿用主配置，输出层按目标数适配。']
+        if config['experiment'].get('equivalent_condition'):
+            lines+=['该条件与'+config['experiment']['equivalent_condition']+'的保留通道和预测目标相同，属于重复条件。']
+    if config.get('emg_signal')=='emg_normalized':
+        lines=[line.replace('输入十通道带通波形','输入十通道预处理归一化包络')
+            .replace('各折独立拟合输入及目标缩放','各折独立拟合目标缩放，输入直接使用上游归一化包络')
+            .replace('输入标准化统计有效窗口覆盖的原始采样点并集，每点计一次；窗口在内存中按索引切片。',
+                     '输入不再执行Z-score，模型输入均值固定0、尺度固定1；目标仍使用训练部分均值和标准差。')
+            .replace('原始带通波形','预处理归一化包络') for line in lines]
+        lines+=['','## 预处理最终归一化输入','',
+            '直接读取emg_preprocessed.npz的emg_normalized：带通后整流、低通，再除以该受试者逐通道运动包络峰值，单位为无量纲。',
+            '沿用上游subject_channel_max_over_motion_tasks_1_30尺度，包含留出重复的肌电输入；本条件评价该既有预处理产物，不重新估计输入尺度，也不追加Z-score。',
+            '每条试验的归一化范围、分母和任务编号记录在manifest的trial_metadata中。','']
     (output/'REPORT.md').write_text('\n'.join(lines),encoding='utf-8')
 
 
@@ -245,6 +266,8 @@ def train_and_evaluate(config,output,tracker,run=None):
     if representation=='feature_sequence':masking_options.update(input_representation=representation,sequence_length=config['sequence_length'])
     window_samples=int(round(config['sample_rate_hz']*config['window_ms']/1000))
     if representation=='waveform' and window_samples!=400:masking_options['window_samples']=window_samples
+    if config.get('waveform_input_standardization','training_zscore')!='training_zscore':
+        masking_options['waveform_input_standardization']=config['waveform_input_standardization']
     if config.get('cohort_selection'):
         selection=config['cohort_selection']
         if selection.get('ranking_source'):

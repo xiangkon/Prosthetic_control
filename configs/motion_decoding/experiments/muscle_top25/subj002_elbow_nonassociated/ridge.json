@@ -1,0 +1,510 @@
+{
+  "schema": "tum-motion-decoding-config-v1",
+  "version": "v001",
+  "model": "ridge",
+  "target": "angle",
+  "selection_strategy": "bidirectional_repeat_cv",
+  "decoding_mode": "joint",
+  "subject": 2,
+  "emg_root": "outputs/TUM/emg_preprocessed/v002_hu2018_with_rest",
+  "reconstruction_root": "outputs/TUM/reconstruction/tum_native/v002_anchored7",
+  "output": "outputs/TUM/motion_decoding/experiments/muscle_top25/subj002_elbow_nonassociated/ridge",
+  "sample_rate_hz": 2000.0,
+  "window_ms": 200.0,
+  "step_ms": 10.0,
+  "features": [
+    "RMS",
+    "MAV",
+    "WL"
+  ],
+  "extra_delay_ms": 0.0,
+  "use_edge_valid": true,
+  "filter_by_relative_valid": false,
+  "alignment_policy": "finite_angles_v1",
+  "channels": [
+    {
+      "name": "BICl",
+      "bipolar_index_1based": 11
+    },
+    {
+      "name": "BICs",
+      "bipolar_index_1based": 12
+    },
+    {
+      "name": "TRClg",
+      "bipolar_index_1based": 13
+    },
+    {
+      "name": "TRClt",
+      "bipolar_index_1based": 14
+    },
+    {
+      "name": "BRD",
+      "bipolar_index_1based": 27
+    },
+    {
+      "name": "PRNT",
+      "bipolar_index_1based": 15
+    },
+    {
+      "name": "FCR",
+      "bipolar_index_1based": 16
+    },
+    {
+      "name": "FCU",
+      "bipolar_index_1based": 17
+    },
+    {
+      "name": "ECR",
+      "bipolar_index_1based": 28
+    },
+    {
+      "name": "ECU",
+      "bipolar_index_1based": 23
+    }
+  ],
+  "targets": [
+    "EL_FE_FUNC",
+    "FA_TWIST_PROXY",
+    "WR_FE_FUNC",
+    "WR_RD_FUNC"
+  ],
+  "cohort": [
+    {
+      "task": 22,
+      "train": 75,
+      "validation": 76,
+      "test": 77
+    },
+    {
+      "task": 13,
+      "train": 46,
+      "validation": 47,
+      "test": 48
+    },
+    {
+      "task": 21,
+      "train": 72,
+      "validation": 73,
+      "test": 74
+    },
+    {
+      "task": 28,
+      "train": 94,
+      "validation": 95,
+      "test": 96
+    },
+    {
+      "task": 20,
+      "train": 69,
+      "validation": 70,
+      "test": 71
+    },
+    {
+      "task": 23,
+      "train": 78,
+      "validation": 79,
+      "test": 80
+    },
+    {
+      "task": 8,
+      "train": 28,
+      "validation": 29,
+      "test": 30
+    },
+    {
+      "task": 19,
+      "train": 64,
+      "validation": 65,
+      "test": 66
+    },
+    {
+      "task": 5,
+      "train": 19,
+      "validation": 20,
+      "test": 21
+    },
+    {
+      "task": 25,
+      "train": 85,
+      "validation": 86,
+      "test": 87
+    },
+    {
+      "task": 12,
+      "train": null,
+      "validation": 44,
+      "test": 45
+    },
+    {
+      "task": 6,
+      "train": 22,
+      "validation": 23,
+      "test": 24
+    },
+    {
+      "task": 17,
+      "train": 58,
+      "validation": 59,
+      "test": 60
+    },
+    {
+      "task": 18,
+      "train": 61,
+      "validation": 62,
+      "test": 63
+    },
+    {
+      "task": 1,
+      "train": 6,
+      "validation": 7,
+      "test": 8
+    },
+    {
+      "task": 7,
+      "train": 25,
+      "validation": 26,
+      "test": 27
+    },
+    {
+      "task": 14,
+      "train": 49,
+      "validation": 50,
+      "test": 51
+    },
+    {
+      "task": 4,
+      "train": 15,
+      "validation": 16,
+      "test": 17
+    },
+    {
+      "task": 15,
+      "train": 52,
+      "validation": 53,
+      "test": 54
+    },
+    {
+      "task": 9,
+      "train": 31,
+      "validation": 32,
+      "test": 33
+    },
+    {
+      "task": 2,
+      "train": 9,
+      "validation": 10,
+      "test": 11
+    },
+    {
+      "task": 27,
+      "train": 91,
+      "validation": 92,
+      "test": 93
+    },
+    {
+      "task": 10,
+      "train": 36,
+      "validation": 37,
+      "test": 38
+    },
+    {
+      "task": 16,
+      "train": 55,
+      "validation": 56,
+      "test": 57
+    },
+    {
+      "task": 3,
+      "train": 12,
+      "validation": 13,
+      "test": 14
+    }
+  ],
+  "lambdas": [
+    0.0001,
+    0.001,
+    0.01,
+    0.1,
+    1.0,
+    10.0,
+    100.0,
+    1000.0,
+    10000.0
+  ],
+  "standardization": "training_mean_std",
+  "trial_weighting": "equal_total_weight",
+  "postprocessing": "none",
+  "visualization_tasks": [
+    22,
+    13,
+    21,
+    28,
+    20,
+    23
+  ],
+  "cohort_selection": {
+    "name": "subj002_cnn_lstm_top25",
+    "subject": 2,
+    "top_k": 25,
+    "task_order": [
+      22,
+      13,
+      21,
+      28,
+      20,
+      23,
+      8,
+      19,
+      5,
+      25,
+      12,
+      6,
+      17,
+      18,
+      1,
+      7,
+      14,
+      4,
+      15,
+      9,
+      2,
+      27,
+      10,
+      16,
+      3
+    ],
+    "description": "受试者002全任务CNN-LSTM四角RMSE、标准R²、Pearson r名次等权综合排名",
+    "source_document": "docs/数据选择与角度解码排名.md#受试者00226类留出动作综合排名",
+    "ranking_run": "all_tasks_fixed100_v001/subj_002",
+    "ranking_date": "2026-11-24",
+    "ranking_protocol": {
+      "train_repeats": [
+        1,
+        2
+      ],
+      "ranking_repeat": 3,
+      "epochs": 100,
+      "seed": 42,
+      "score": "mean of RMSE ascending, R2 descending, signed Pearson descending ranks; ties by R2, RMSE, Task",
+      "aggregation": "four targets equally weighted within task",
+      "quality_filter": false,
+      "input": "10-channel bandpass; 200ms window, 10ms step; edge_valid and four finite labels"
+    },
+    "selected_metrics": [
+      {
+        "task": 22,
+        "rmse_deg": 6.6008,
+        "r2": 0.816,
+        "pearson": 0.9182,
+        "mean_rank": 4.667
+      },
+      {
+        "task": 13,
+        "rmse_deg": 6.5248,
+        "r2": 0.7419,
+        "pearson": 0.8749,
+        "mean_rank": 4.667
+      },
+      {
+        "task": 21,
+        "rmse_deg": 6.0351,
+        "r2": 0.62,
+        "pearson": 0.8424,
+        "mean_rank": 6.0
+      },
+      {
+        "task": 28,
+        "rmse_deg": 5.0483,
+        "r2": 0.5836,
+        "pearson": 0.8239,
+        "mean_rank": 6.0
+      },
+      {
+        "task": 20,
+        "rmse_deg": 5.0534,
+        "r2": 0.5789,
+        "pearson": 0.8363,
+        "mean_rank": 6.333
+      },
+      {
+        "task": 23,
+        "rmse_deg": 7.5976,
+        "r2": 0.6726,
+        "pearson": 0.8483,
+        "mean_rank": 9.667
+      },
+      {
+        "task": 8,
+        "rmse_deg": 6.7516,
+        "r2": 0.4144,
+        "pearson": 0.8563,
+        "mean_rank": 10.0
+      },
+      {
+        "task": 19,
+        "rmse_deg": 9.5007,
+        "r2": 0.687,
+        "pearson": 0.8603,
+        "mean_rank": 10.667
+      },
+      {
+        "task": 5,
+        "rmse_deg": 7.4438,
+        "r2": 0.5951,
+        "pearson": 0.8238,
+        "mean_rank": 11.667
+      },
+      {
+        "task": 25,
+        "rmse_deg": 6.7166,
+        "r2": 0.4419,
+        "pearson": 0.8006,
+        "mean_rank": 12.333
+      },
+      {
+        "task": 12,
+        "rmse_deg": 6.2779,
+        "r2": 0.1211,
+        "pearson": 0.7558,
+        "mean_rank": 13.333
+      },
+      {
+        "task": 6,
+        "rmse_deg": 6.3693,
+        "r2": 0.325,
+        "pearson": 0.7088,
+        "mean_rank": 13.667
+      },
+      {
+        "task": 17,
+        "rmse_deg": 7.6468,
+        "r2": 0.5413,
+        "pearson": 0.8062,
+        "mean_rank": 14.0
+      },
+      {
+        "task": 18,
+        "rmse_deg": 4.5813,
+        "r2": -0.1768,
+        "pearson": 0.6761,
+        "mean_rank": 14.0
+      },
+      {
+        "task": 1,
+        "rmse_deg": 6.7877,
+        "r2": -0.2385,
+        "pearson": 0.8239,
+        "mean_rank": 15.0
+      },
+      {
+        "task": 7,
+        "rmse_deg": 6.5438,
+        "r2": 0.0675,
+        "pearson": 0.7146,
+        "mean_rank": 15.333
+      },
+      {
+        "task": 14,
+        "rmse_deg": 8.5629,
+        "r2": 0.5489,
+        "pearson": 0.7894,
+        "mean_rank": 15.667
+      },
+      {
+        "task": 4,
+        "rmse_deg": 7.1023,
+        "r2": 0.2611,
+        "pearson": 0.764,
+        "mean_rank": 16.0
+      },
+      {
+        "task": 15,
+        "rmse_deg": 8.5112,
+        "r2": 0.2708,
+        "pearson": 0.8058,
+        "mean_rank": 16.333
+      },
+      {
+        "task": 9,
+        "rmse_deg": 4.9468,
+        "r2": -0.5086,
+        "pearson": 0.5903,
+        "mean_rank": 16.667
+      },
+      {
+        "task": 2,
+        "rmse_deg": 5.987,
+        "r2": -0.5056,
+        "pearson": 0.6432,
+        "mean_rank": 17.0
+      },
+      {
+        "task": 27,
+        "rmse_deg": 5.063,
+        "r2": -1.0681,
+        "pearson": 0.6168,
+        "mean_rank": 17.667
+      },
+      {
+        "task": 10,
+        "rmse_deg": 6.7884,
+        "r2": -0.1241,
+        "pearson": 0.6923,
+        "mean_rank": 18.333
+      },
+      {
+        "task": 16,
+        "rmse_deg": 7.8029,
+        "r2": -0.0469,
+        "pearson": 0.7407,
+        "mean_rank": 19.0
+      },
+      {
+        "task": 3,
+        "rmse_deg": 6.8879,
+        "r2": -1.2398,
+        "pearson": 0.6536,
+        "mean_rank": 21.667
+      }
+    ],
+    "unavailable_records": [
+      {
+        "task": 12,
+        "repeat": 1,
+        "trial": 42,
+        "problem": "no matching preprocessed EMG"
+      }
+    ],
+    "repeat_definition": "native report job.repeat; matching trial EMG",
+    "evaluation_scope": "selected-task development comparison; repeat3 informed task selection",
+    "source_document_sha256": "4eb05c9b577a3058dcd2c42b938750d8a14de0172247d439ef9890e54056e117",
+    "selected_metrics_precision": "rounded values transcribed from source document; task order is frozen"
+  },
+  "experiment": {
+    "scope": "experiment",
+    "factor": "muscle_top25",
+    "condition": "subj002_elbow_nonassociated",
+    "baseline_config": "configs/motion_decoding/main/ridge.json",
+    "retained_channels": [
+      "PRNT",
+      "FCR",
+      "FCU",
+      "ECR",
+      "ECU"
+    ],
+    "comparison": "within-subject top25; joint four-angle output; full vs associated vs complementary muscles",
+    "input_history_ms": 200
+  },
+  "target_options": {
+    "angle": {}
+  },
+  "allow_missing_repeats": true,
+  "feature_channels": [
+    "PRNT",
+    "FCR",
+    "FCU",
+    "ECR",
+    "ECU"
+  ]
+}

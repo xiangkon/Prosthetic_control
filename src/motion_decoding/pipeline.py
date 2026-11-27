@@ -17,7 +17,7 @@ from .data import SourceTracker, load_trials, project_path, stacked, validate_co
 from .evaluation import target_labels, aggregate_rows, metric_rows, save_figures, validation_score, write_csv
 from .decoding import decoding_mode,project_trials
 from .cohort_comparison import selected_plot_trials
-from .features import DEFAULT_FEATURES,SUPPORTED_FEATURES, feature_names
+from .features import DEFAULT_FEATURES,SUPPORTED_FEATURES, feature_names,feature_channel_indices
 from .models.ridge import RidgeDecoder
 from .runs import new_run
 from .configuration import load_config, output_root as resolve_output_root
@@ -66,7 +66,7 @@ def report_markdown(config, counts, selected, metrics, timing, summary, trials):
            f'输出目录：`{run["output_dir"]}`。',''] if run else []),
         f'受试者：{config["subject"]:03d}；Task：'+', '.join(str(r['task']) for r in config['cohort'])+'。',
         f'{config["window_ms"]:g} ms窗口、{config["step_ms"]:g} ms步长；'
-        f'{len(config["channels"])*len(config.get("features", DEFAULT_FEATURES))}维'
+        f'{len(feature_channel_indices(config))*len(config.get("features", DEFAULT_FEATURES))}维'
         f'{"/".join(config.get("features", DEFAULT_FEATURES))}特征；选择的λ：{selection_text}。',
         f'解码模式：{mode}。'+('各自由度独立双向验证选择λ、独立拟合目标标准化和回归系数；共用试验与输入窗口。' if mode=='independent' else '联合输出，共用一个验证选择的λ。'),
         '肌电完整窗口通过edge_valid；选定目标均有限，不按relative_valid或运动学质量位剔除。',
@@ -74,6 +74,8 @@ def report_markdown(config, counts, selected, metrics, timing, summary, trials):
         '## 数据划分','', '|集合|试验数|窗口数|','|---|---:|---:|']
     for split,title in [('train','训练：重复1'),('validation','验证：重复2'),('test','测试：重复3')]:
         lines.append(f'|{title}|{sum(t.split==split for t in trials)}|{counts[split]}|')
+    if 'feature_channels' in config:
+        lines += ['', '肌肉通道特征选择：仅使用'+ '、'.join(config['feature_channels'])+'的全部所选特征；其余通道不进入回归。完整十通道仍参与窗口有效性检查，四角度输出及双向验证选参规则保持不变。']
     if config.get('feature_parameters'):
         lines+=['', '特征参数（幅值单位与输入一致，本项目为µV）：`'+json.dumps(config['feature_parameters'],ensure_ascii=False,sort_keys=True)+'`。DLD采用epsilon下限；RSM4的power_lambda为空表示原始二阶差分L2范数；WAMP严格计数绝对差值大于threshold。']
     lines += ['', '重复1训练→重复2验证、重复2训练→重复1验证；两个方向及各试验等权'+('分别为每个自由度选择λ' if mode=='independent' else '选择所有输出共用的λ')+'；每折独立拟合标准化。随后合并重复1＋2重拟合；最终模型保存后才加载测试记录。',
@@ -123,7 +125,8 @@ def train_and_evaluate(config, output, tracker,run=None):
     train=[t for t in fitting_trials if t.split=='train']
     validation=[t for t in fitting_trials if t.split=='validation']
     workflow.append('loaded_train_and_validation_only')
-    names=feature_names([c['name'] for c in config['channels']],config.get('features'))
+    input_channels=[config['channels'][i]['name'] for i in feature_channel_indices(config)]
+    names=feature_names(input_channels,config.get('features'))
     start=perf_counter()
     target=config['target']
     mode=decoding_mode(config)
@@ -150,7 +153,7 @@ def train_and_evaluate(config, output, tracker,run=None):
     np.testing.assert_allclose(reloaded.predict(fit_x[:10]),model.predict(fit_x[:10]),atol=1e-12,rtol=0)
     model_metadata=dict(schema=f'tum-ridge-{target}-model-v1',selected_lambda=selected,decoding_mode=mode,
         fit_trials=[t.key for t in fitting_trials],feature_names=names,label_names=config['targets'],
-        channels=config['channels'],coefficient_shape=list(model.coefficient.shape),
+        channels=config['channels'],feature_channels=input_channels,coefficient_shape=list(model.coefficient.shape),
         feature_parameters=config.get('feature_parameters',{}),
         parameters=int(model.coefficient.size+model.intercept.size),
         x_mean=model.x_scaler.mean.tolist(),x_scale=model.x_scaler.scale.tolist(),

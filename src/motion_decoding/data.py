@@ -9,7 +9,7 @@ from src.visualization.emg.data import EmgData
 from src.motion_reconstruction.paths import PROJECT
 from src.motion_reconstruction.tum_native.emg_alignment import ANGLE_POLICY, aligned_angles
 from src.motion_reconstruction.tum_native.schema import SCHEMA, Q_NAMES, canonical_hash, sha256
-from .features import extract_features, sample_counts, window_plan, REASONS, validate_features,validate_feature_parameters
+from .features import extract_features, sample_counts, window_plan, REASONS, validate_features,validate_feature_parameters,feature_channel_indices
 from .velocity import aligned_velocity
 from .decoding import decoding_mode
 
@@ -22,6 +22,8 @@ def project_path(value):
 
 
 def validate_config(config):
+    from .neural_inputs import validate_input_options
+    validate_input_options(config)
     if config.get('input_representation') is not None and config.get('model')!='cnn_lstm':
         raise ValueError('input_representation is currently a CNN-LSTM option')
     if config.get('channel_masking') is not None and config.get('model')!='cnn_lstm':
@@ -49,6 +51,7 @@ def validate_config(config):
     channels = config.get('channels', [])
     if len(channels) != 10 or len({c['name'] for c in channels}) != 10 or len({c['bipolar_index_1based'] for c in channels}) != 10:
         raise ValueError('Expected ten distinct named bipolar channels')
+    feature_channel_indices(config)
     sample_counts(config['sample_rate_hz'], config['window_ms'], config['step_ms'])
     if config['model'] in ('ridge','nmf_ridge'):
         lambdas = np.asarray(config.get('lambdas', []), float)
@@ -190,7 +193,15 @@ def load_trial(config, row, split, tracker, representation='features'):
     for name, values in [('q', q), ('flags', flags), ('relative_valid', relative)]:
         if not np.array_equal(expected[name], values, equal_nan=True):
             raise ValueError(f'Saved alignment differs from native reconstruction ({name}): {key}')
-    signal = np.asarray(emg.arrays['emg_bandpass'][:, order], np.float64)
+    signal_field=config.get('emg_signal','emg_bandpass')
+    if signal_field=='emg_normalized':
+        required={'normalization_max_uV','normalization_unit','normalization_task_ids'}
+        if not required.issubset(emg.arrays) or str(emg.arrays['normalization_unit'].item())!='dimensionless':
+            raise ValueError(f'Missing normalized-envelope provenance: {key}')
+        scales=np.asarray(emg.arrays['normalization_max_uV'])
+        if scales.shape!=(len(emg.names),) or not np.isfinite(scales[order]).all() or np.any(scales[order]<=0):
+            raise ValueError(f'Invalid preprocessing normalization scales: {key}')
+    signal = np.asarray(emg.arrays[signal_field][:, order], np.float64)
     columns=[Q_NAMES.index(name) for name in config['targets']]
     targets = np.asarray(q[:, columns], np.float64)
     derivative_stats = None
@@ -200,7 +211,10 @@ def load_trial(config, row, split, tracker, representation='features'):
     else:
         flags, relative = flags[:,columns], relative[:,columns]
     window, step = sample_counts(emg.fs, config['window_ms'], config['step_ms'])
-    plan = window_plan(signal, emg.edge_valid, targets, window, step)
+    validity_targets=config.get('window_validity_targets')
+    window_targets=(np.asarray(q[:,[Q_NAMES.index(name) for name in validity_targets]],np.float64)
+                    if validity_targets is not None else targets)
+    plan = window_plan(signal, emg.edge_valid, window_targets, window, step)
     frames=sequence_indices=None
     reason_names=REASONS
     if representation=='feature_sequence':
@@ -236,13 +250,23 @@ def load_trial(config, row, split, tracker, representation='features'):
         derivative_segments=derivative_stats,
         target_range_display=np.rad2deg(np.ptp(targets[labels], axis=0)).tolist(),
         absolute_target_percentiles_display=np.percentile(abs(np.rad2deg(targets[labels])),[50,95,99,100],axis=0).tolist())
+    if validity_targets is not None:metadata['window_validity_targets']=list(validity_targets)
+    if signal_field=='emg_normalized':
+        metadata.update(emg_signal=signal_field,input_signal_kind='normalized_envelope',input_unit='dimensionless',
+            preprocessing_normalization_scope=emg.scope,
+            normalization_max_uV=np.asarray(emg.arrays['normalization_max_uV'])[order].tolist(),
+            normalization_task_ids=np.asarray(emg.arrays['normalization_task_ids']).tolist())
     if representation=='feature_sequence':
         metadata.update(input_representation=representation,sequence_length=config['sequence_length'],
                         input_history_ms=config['window_ms']+(config['sequence_length']-1)*config['step_ms'])
     elif representation=='waveform' and window!=400:
         metadata.update(input_representation=representation,window_samples=window,input_history_ms=config['window_ms'])
+    feature_signal = signal
+    if representation == 'features' and 'feature_channels' in config:
+        feature_signal = signal[:, feature_channel_indices(config)]
+        metadata['feature_channels'] = list(config['feature_channels'])
     return TrialSamples(key, split, subject, row['task'], number, job['repeat'], emg.task_description,
-        (extract_features(signal, starts, window, config.get('features'),config.get('feature_parameters')) if representation=='features'
+        (extract_features(feature_signal, starts, window, config.get('features'),config.get('feature_parameters')) if representation=='features'
          else np.empty((len(starts),0),dtype=np.float32)), targets[labels], np.repeat(key, len(starts)),
         emg.time[labels], emg.time[labels]-emg.time[0], starts, labels,
         flags[labels], relative[labels], candidates, metadata,

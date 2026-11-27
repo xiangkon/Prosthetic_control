@@ -1043,6 +1043,22 @@ CNN-LSTM另提供特征序列输入专项，配置为`configs/motion_decoding/ex
 
 完整六特征CNN-LSTM配置为`configs/motion_decoding/experiments/input_representation/features6/cnn_lstm.json`。输入顺序固定RMS、MAV、WL、DLD、RSM4、WAMP，每帧60维，20帧形成`[B,6,10,20]`，历史仍为390 ms。DLD epsilon固定1e-12 μV，RSM4不作幂变换，WAMP阈值固定5 μV；公式与数值规则沿用第4.1节。与三特征配置逐项核对共同窗口、标签及质量位，三个划分均为3601／3805／3761。第一层卷积由3个输入特征图扩展为6个，其余层规格不变，参数量由181092增至182244；实验用于评价增加特征后的四角度解码变化，比较表同时列出参数量。
 
+#### 关联肌肉跨自由度与归一化包络专项
+
+两位受试者各自解码综合排名前25任务的扩展消融配置位于`configs/motion_decoding/experiments/muscle_top25/`，6特征CNN-LSTM与主配置三特征Ridge各14组，均为全通道及肘／前臂／腕关联输入、补集输入七条件。特征CNN-LSTM现支持`channel_masking`：对所选肌肉的全部特征图在训练尺度标准化后置零，保持十通道结构和182244参数，重载使用同一屏蔽规则。任务与缺失记录、协议及临时执行脚本见[配置指南](../../configs/运动解码配置指南.md#两位受试者前25任务肌肉消融)。
+
+新增八份独立CNN-LSTM配置：肘、前臂、腕三组各采用剔除共享肌肉或保留共享肌肉的输入策略，预测来源组以外的角度；第7组使用肘与前臂肌肉并集预测腕屈伸、腕桡尺偏；第8组使用预处理最终归一化包络预测完整四角。完整参数与逐组命令见`configs/运动解码配置指南.md`。
+
+肘组与前臂组共享BICl、BICs、BRD；剔除完整交集后分别只保留TRClg／TRClt与PRNT。腕组保留FCR、FCU、ECR、ECU，两种共享策略等价。肘与前臂并集为BICl、BICs、TRClg、TRClt、BRD、PRNT。前七组仍保留十通道网络位置，非保留通道标准化后置零，监督输出为2或3维。可选window_validity_targets使用完整四角有限标签，保证3696／3919／3875个窗口与主配置一致，标签不补零，质量位仅保留追溯。
+
+第8组直接读取emg_normalized，其信号为整流、低通后的逐通道峰值归一化包络；模型输入采用恒等缩放，目标仍按训练部分标准化。上游峰值覆盖受试者Task 1–30全部运动记录，包含留出重复的肌电，范围、分母及任务编号写入manifest逐试验元数据。该实验评价既有预处理包络输入，与带通波形主配置比较时同时考虑信号形态和尺度策略的变化。默认带通波形、肌肉去除、三／六特征及390 ms分支保持原规则。
+
+关联肌肉预测对应角度的四个单输出专项位于`configs/motion_decoding/experiments/muscle_specific/`：elbow_fe保留BICl、BICs、TRClg、TRClt、BRD预测EL_FE_FUNC；forearm_rotation保留BICl、BICs、PRNT、BRD预测FA_TWIST_PROXY；wrist_fe与wrist_rd均保留FCR、FCU、ECR、ECU，分别预测WR_FE_FUNC与WR_RD_FUNC。共享肌肉保留，非关联通道标准化后置零，输出层为一维，四个模型各自训练。200 ms窗口、10 ms步长、默认六任务和共同四角有限窗口均沿用主配置，三个划分为3696／3919／3875。比较主模型对应列时记录单输出与四输出训练目标范围的差异，操作见配置指南。
+
+仅保留关联肌肉的四输出对照位于`configs/motion_decoding/experiments/muscle_retention/{elbow,forearm_rotation,wrist}/cnn_lstm.json`。三组从CNN-LSTM主配置复制，分别保留完整肘、前臂旋转和腕关联肌肉，组外通道在训练尺度标准化后置零；四角度joint监督、网络参数量、窗口筛选及训练协议沿用主配置。它们与全通道主配置及muscle_removal组成固定四输出下的三类输入比较，避免与muscle_specific单输出实验混合解释。分组、运行命令及输出位置见`configs/运动解码配置指南.md`的“仅保留关联肌肉、四角度联合输出”一节。
+
+Ridge肌肉分组对照使用`configs/motion_decoding/experiments/{muscle_retention,muscle_removal}/{elbow,forearm_rotation,wrist}/ridge.json`六份配置，分组与CNN-LSTM一致，均保留四输出。完整十通道确定有效窗口后，以`feature_channels`选取保留通道的RMS／MAV／WL，分别独立双向验证选择λ；全通道使用已有Ridge结果。它们用于检查关联及其余肌肉的预测能力是否也存在于线性特征模型，不能将跨模型差异全部归因于容量，因为输入表示也不同。命令与特征重载接口见`configs/运动解码配置指南.md`的“Ridge关联肌肉输入”一节。
+
 ### 5.4 NMF肌肉协同四角度回归
 
 #### 5.4.1 模型与数据范围

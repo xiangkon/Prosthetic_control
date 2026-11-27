@@ -4,6 +4,16 @@
 
 ## 安装与运行约定
 
+两位受试者各自CNN-LSTM解码综合排名前25任务的肌肉通道消融配置位于 `configs/motion_decoding/experiments/muscle_top25/`，包含6特征CNN-LSTM及主配置三特征Ridge各14组；需要既有 `v002_hu2018_with_rest` 肌电及 `v002_anchored7` 同步结果。临时脚本顺序调用现有训练入口，输出到 `outputs/TUM/motion_decoding/experiments/muscle_top25/<条件>/<模型>/`，不覆盖旧实验；失败即停止。可在pt环境中手动运行：
+
+```powershell
+python tmp_run_top25_muscle_ablation.py --list
+python tmp_run_top25_muscle_ablation.py --check-data
+python tmp_run_top25_muscle_ablation.py
+```
+
+分组、缺失记录与评价范围见[配置指南](configs/运动解码配置指南.md#两位受试者前25任务肌肉消融)。
+
 ```powershell
 conda activate pt
 python -m pip install -r requirements.txt
@@ -101,6 +111,24 @@ python scripts/train_decoder.py --model cnn_lstm --target angle --config configs
 ```powershell
 python scripts/train_decoder.py --model cnn_lstm --target angle --config configs/motion_decoding/experiments/input_representation/features6/cnn_lstm.json --check-data
 python scripts/train_decoder.py --model cnn_lstm --target angle --config configs/motion_decoding/experiments/input_representation/features6/cnn_lstm.json
+```
+
+关联肌肉跨自由度实验位于`configs/motion_decoding/experiments/muscle_transfer/`，包括肘、前臂、腕三组各自的exclusive／shared策略，以及肘与前臂肌肉并集预测两腕角。exclusive按完整分组交集剔除，共享肌肉为BICl、BICs、BRD；腕组两种策略等价。非保留通道标准化后置零，输出适配为2或3个角度，并使用完整四角有限标签维持与主配置相同的窗口。
+
+预处理最终输入实验为`configs/motion_decoding/experiments/input_representation/preprocessed_normalized/cnn_lstm.json`，读取emg_normalized归一化包络，预测四角度，输入不追加Z-score。该包络沿用上游全运动任务峰值尺度，包含留出重复的肌电输入；协议与八组完整清单见[配置指南](configs/运动解码配置指南.md#关联肌肉跨自由度与归一化输入八组实验)。八组均沿用200 ms窗口、10 ms步长及默认六任务，输出位于对应专项条件的`cnn_lstm/angle_<北京时间>/`，不覆盖已有运行。
+
+```powershell
+python scripts/train_decoder.py --config configs/motion_decoding/experiments/muscle_transfer/elbow_forearm_to_wrist/cnn_lstm.json --check-data
+python scripts/train_decoder.py --config configs/motion_decoding/experiments/muscle_transfer/elbow_forearm_to_wrist/cnn_lstm.json
+python scripts/train_decoder.py --config configs/motion_decoding/experiments/input_representation/preprocessed_normalized/cnn_lstm.json --check-data
+python scripts/train_decoder.py --config configs/motion_decoding/experiments/input_representation/preprocessed_normalized/cnn_lstm.json
+```
+
+对应肌肉预测单角度的四组配置位于`configs/motion_decoding/experiments/muscle_specific/{elbow_fe,forearm_rotation,wrist_fe,wrist_rd}/cnn_lstm.json`，分别保留完整肘、前臂或腕关联肌肉，预测其对应的一个角度。均使用200 ms带通波形、默认六任务和主配置的共同四角有限窗口，非保留通道标准化后置零。输出至`outputs/TUM/motion_decoding/experiments/muscle_specific/<条件>/cnn_lstm/angle_<北京时间>/`，独立运行、不覆盖；逐组说明见[配置指南](configs/运动解码配置指南.md#关联肌肉预测对应单角度四组实验)。
+
+```powershell
+python scripts/train_decoder.py --config configs/motion_decoding/experiments/muscle_specific/elbow_fe/cnn_lstm.json --check-data
+python scripts/train_decoder.py --config configs/motion_decoding/experiments/muscle_specific/elbow_fe/cnn_lstm.json
 ```
 
 ## 可视化

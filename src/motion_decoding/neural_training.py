@@ -44,7 +44,7 @@ def new_model(scalers,device,dropout=.2,masked_indices=None,input_representation
     xs,ys,_,_=scalers
     if input_representation=='feature_sequence':
         from .models.feature_cnn_lstm import FeatureCNNLSTMAngle
-        return FeatureCNNLSTMAngle(xs.mean,xs.scale,ys.mean,ys.scale,dropout,sequence_length).to(device)
+        return FeatureCNNLSTMAngle(xs.mean,xs.scale,ys.mean,ys.scale,dropout,sequence_length,masked_indices=masked_indices).to(device)
     return CNNLSTMAngle(xs.mean,xs.scale,ys.mean,ys.scale,dropout=dropout,masked_indices=masked_indices,window_samples=window_samples).to(device)
 
 
@@ -75,7 +75,7 @@ def validation_score(model,trials,batch_size,device):
     return float(np.mean(scores))
 
 
-def fit_network(trials,validation,settings,seed,device,fold,fixed_epochs=None,target='angle',dropout=.2,masked_indices=None,input_representation='waveform',sequence_length=20,window_samples=400):
+def fit_network(trials,validation,settings,seed,device,fold,fixed_epochs=None,target='angle',dropout=.2,masked_indices=None,input_representation='waveform',sequence_length=20,window_samples=400,waveform_input_standardization='training_zscore'):
     if target not in ('angle','velocity'):raise ValueError('Unknown neural target')
     if validation and {t.key for t in trials}&{t.key for t in validation}:
         raise ValueError('Training/validation trial leakage')
@@ -84,6 +84,12 @@ def fit_network(trials,validation,settings,seed,device,fold,fixed_epochs=None,ta
         from .feature_sequence import fit_scalers as feature_scalers
         scalers=feature_scalers(trials)
     else:scalers=fit_scalers(trials,window_samples)
+    if waveform_input_standardization=='identity':
+        if input_representation!='waveform':raise ValueError('Identity scaling requires waveform input')
+        from .models.ridge import Standardizer
+        xs,ys,baseline,covered=scalers
+        scalers=(Standardizer(np.zeros_like(xs.mean),np.ones_like(xs.scale),xs.constant.copy()),ys,baseline,covered)
+    elif waveform_input_standardization!='training_zscore':raise ValueError('Unsupported input standardization')
     if target=='velocity':
         scalers=(scalers[0],scalers[1],np.zeros_like(scalers[2]),scalers[3])
     model=new_model(scalers,device,dropout,masked_indices,input_representation,sequence_length,window_samples)
@@ -139,5 +145,6 @@ def fit_network(trials,validation,settings,seed,device,fold,fixed_epochs=None,ta
         info['covered_unique_feature_frames']=info.pop('covered_unique_input_samples')
         info['input_representation']=input_representation
     elif window_samples!=400:info['window_samples']=window_samples
+    if waveform_input_standardization!='training_zscore':info['waveform_input_standardization']=waveform_input_standardization
     model.eval()
     return model,history,info,scalers[2]

@@ -1,0 +1,536 @@
+{
+  "schema": "tum-motion-decoding-config-v1",
+  "version": "v001",
+  "model": "cnn_lstm",
+  "target": "angle",
+  "selection_strategy": "bidirectional_repeat_cv",
+  "decoding_mode": "joint",
+  "subject": 1,
+  "emg_root": "outputs/TUM/emg_preprocessed/v002_hu2018_with_rest",
+  "reconstruction_root": "outputs/TUM/reconstruction/tum_native/v002_anchored7",
+  "output": "outputs/TUM/motion_decoding/experiments/muscle_top25/subj001_wrist_nonassociated/cnn_lstm",
+  "sample_rate_hz": 2000.0,
+  "window_ms": 200.0,
+  "step_ms": 10.0,
+  "extra_delay_ms": 0.0,
+  "use_edge_valid": true,
+  "filter_by_relative_valid": false,
+  "alignment_policy": "finite_angles_v1",
+  "channels": [
+    {
+      "name": "BICl",
+      "bipolar_index_1based": 11
+    },
+    {
+      "name": "BICs",
+      "bipolar_index_1based": 12
+    },
+    {
+      "name": "TRClg",
+      "bipolar_index_1based": 13
+    },
+    {
+      "name": "TRClt",
+      "bipolar_index_1based": 14
+    },
+    {
+      "name": "BRD",
+      "bipolar_index_1based": 27
+    },
+    {
+      "name": "PRNT",
+      "bipolar_index_1based": 15
+    },
+    {
+      "name": "FCR",
+      "bipolar_index_1based": 16
+    },
+    {
+      "name": "FCU",
+      "bipolar_index_1based": 17
+    },
+    {
+      "name": "ECR",
+      "bipolar_index_1based": 28
+    },
+    {
+      "name": "ECU",
+      "bipolar_index_1based": 23
+    }
+  ],
+  "targets": [
+    "EL_FE_FUNC",
+    "FA_TWIST_PROXY",
+    "WR_FE_FUNC",
+    "WR_RD_FUNC"
+  ],
+  "cohort": [
+    {
+      "task": 13,
+      "train": 42,
+      "validation": 43,
+      "test": 44
+    },
+    {
+      "task": 15,
+      "train": 48,
+      "validation": 49,
+      "test": 50
+    },
+    {
+      "task": 2,
+      "train": 8,
+      "validation": 9,
+      "test": 10
+    },
+    {
+      "task": 20,
+      "train": 63,
+      "validation": 64,
+      "test": 65
+    },
+    {
+      "task": 17,
+      "train": 54,
+      "validation": 55,
+      "test": 56
+    },
+    {
+      "task": 12,
+      "train": 39,
+      "validation": 40,
+      "test": 41
+    },
+    {
+      "task": 7,
+      "train": 23,
+      "validation": 24,
+      "test": 25
+    },
+    {
+      "task": 22,
+      "train": 70,
+      "validation": 71,
+      "test": 72
+    },
+    {
+      "task": 28,
+      "train": 90,
+      "validation": 91,
+      "test": 92
+    },
+    {
+      "task": 5,
+      "train": 17,
+      "validation": 18,
+      "test": 19
+    },
+    {
+      "task": 9,
+      "train": 29,
+      "validation": 30,
+      "test": 31
+    },
+    {
+      "task": 16,
+      "train": 51,
+      "validation": 52,
+      "test": 53
+    },
+    {
+      "task": 25,
+      "train": 79,
+      "validation": 80,
+      "test": 82
+    },
+    {
+      "task": 6,
+      "train": 20,
+      "validation": 21,
+      "test": 22
+    },
+    {
+      "task": 14,
+      "train": 45,
+      "validation": 46,
+      "test": 47
+    },
+    {
+      "task": 18,
+      "train": 57,
+      "validation": 58,
+      "test": 59
+    },
+    {
+      "task": 19,
+      "train": 60,
+      "validation": 61,
+      "test": 62
+    },
+    {
+      "task": 21,
+      "train": 67,
+      "validation": 68,
+      "test": 69
+    },
+    {
+      "task": 8,
+      "train": 26,
+      "validation": 27,
+      "test": 28
+    },
+    {
+      "task": 10,
+      "train": 32,
+      "validation": 33,
+      "test": 34
+    },
+    {
+      "task": 29,
+      "train": 93,
+      "validation": 94,
+      "test": 95
+    },
+    {
+      "task": 11,
+      "train": 35,
+      "validation": 36,
+      "test": 38
+    },
+    {
+      "task": 26,
+      "train": 83,
+      "validation": 84,
+      "test": 85
+    },
+    {
+      "task": 4,
+      "train": 14,
+      "validation": 15,
+      "test": 16
+    },
+    {
+      "task": 23,
+      "train": 73,
+      "validation": 74,
+      "test": 75
+    }
+  ],
+  "standardization": "training_mean_std",
+  "trial_weighting": "equal_total_weight",
+  "postprocessing": "none",
+  "network": {
+    "conv_filters": 32,
+    "kernel_time": 12,
+    "lstm_layers": 3,
+    "lstm_hidden": 64,
+    "fc_hidden": 32,
+    "dropout": 0.2
+  },
+  "training": {
+    "learning_rate": 0.000148,
+    "batch_size": 128,
+    "max_epochs": 100,
+    "patience": 20,
+    "min_delta": 1e-05,
+    "gradient_clip": 1.0,
+    "seeds": [
+      42,
+      2026,
+      3407
+    ],
+    "representative_seed": 42,
+    "weight_decay": 0.0,
+    "num_workers": 0,
+    "precision": "float32"
+  },
+  "visualization_tasks": [
+    13,
+    15,
+    2,
+    20,
+    17,
+    12
+  ],
+  "cohort_selection": {
+    "name": "subj001_cnn_lstm_top25",
+    "subject": 1,
+    "top_k": 25,
+    "task_order": [
+      13,
+      15,
+      2,
+      20,
+      17,
+      12,
+      7,
+      22,
+      28,
+      5,
+      9,
+      16,
+      25,
+      6,
+      14,
+      18,
+      19,
+      21,
+      8,
+      10,
+      29,
+      11,
+      26,
+      4,
+      23
+    ],
+    "description": "受试者001全任务CNN-LSTM四角RMSE、标准R²、Pearson r名次等权综合排名",
+    "source_document": "docs/数据选择与角度解码排名.md#受试者00128类留出动作综合排名",
+    "ranking_run": "all_tasks_fixed100_v001/subj_001",
+    "ranking_date": "2026-11-24",
+    "ranking_protocol": {
+      "train_repeats": [
+        1,
+        2
+      ],
+      "ranking_repeat": 3,
+      "epochs": 100,
+      "seed": 42,
+      "score": "mean of RMSE ascending, R2 descending, signed Pearson descending ranks; ties by R2, RMSE, Task",
+      "aggregation": "four targets equally weighted within task",
+      "quality_filter": false,
+      "input": "10-channel bandpass; 200ms window, 10ms step; edge_valid and four finite labels"
+    },
+    "selected_metrics": [
+      {
+        "task": 13,
+        "rmse_deg": 4.9886,
+        "r2": 0.8878,
+        "pearson": 0.9469,
+        "mean_rank": 4.333
+      },
+      {
+        "task": 15,
+        "rmse_deg": 4.2766,
+        "r2": 0.7872,
+        "pearson": 0.9048,
+        "mean_rank": 4.667
+      },
+      {
+        "task": 2,
+        "rmse_deg": 3.3762,
+        "r2": 0.7147,
+        "pearson": 0.8817,
+        "mean_rank": 5.667
+      },
+      {
+        "task": 20,
+        "rmse_deg": 4.0577,
+        "r2": 0.7056,
+        "pearson": 0.8819,
+        "mean_rank": 6.333
+      },
+      {
+        "task": 17,
+        "rmse_deg": 5.757,
+        "r2": 0.8677,
+        "pearson": 0.935,
+        "mean_rank": 7.333
+      },
+      {
+        "task": 12,
+        "rmse_deg": 5.2009,
+        "r2": 0.6969,
+        "pearson": 0.9126,
+        "mean_rank": 9.0
+      },
+      {
+        "task": 7,
+        "rmse_deg": 6.8582,
+        "r2": 0.7408,
+        "pearson": 0.9166,
+        "mean_rank": 9.667
+      },
+      {
+        "task": 22,
+        "rmse_deg": 6.973,
+        "r2": 0.7604,
+        "pearson": 0.8922,
+        "mean_rank": 11.333
+      },
+      {
+        "task": 28,
+        "rmse_deg": 4.9007,
+        "r2": 0.6241,
+        "pearson": 0.8431,
+        "mean_rank": 12.0
+      },
+      {
+        "task": 5,
+        "rmse_deg": 6.8737,
+        "r2": 0.6924,
+        "pearson": 0.9052,
+        "mean_rank": 12.333
+      },
+      {
+        "task": 9,
+        "rmse_deg": 3.1093,
+        "r2": 0.3682,
+        "pearson": 0.8272,
+        "mean_rank": 12.333
+      },
+      {
+        "task": 16,
+        "rmse_deg": 5.5111,
+        "r2": 0.6723,
+        "pearson": 0.871,
+        "mean_rank": 13.333
+      },
+      {
+        "task": 25,
+        "rmse_deg": 6.3827,
+        "r2": 0.6777,
+        "pearson": 0.8728,
+        "mean_rank": 13.667
+      },
+      {
+        "task": 6,
+        "rmse_deg": 5.1474,
+        "r2": 0.5369,
+        "pearson": 0.8206,
+        "mean_rank": 14.667
+      },
+      {
+        "task": 14,
+        "rmse_deg": 7.91,
+        "r2": 0.7001,
+        "pearson": 0.8568,
+        "mean_rank": 15.333
+      },
+      {
+        "task": 18,
+        "rmse_deg": 3.8794,
+        "r2": 0.3031,
+        "pearson": 0.7656,
+        "mean_rank": 16.0
+      },
+      {
+        "task": 19,
+        "rmse_deg": 5.0375,
+        "r2": 0.2966,
+        "pearson": 0.8496,
+        "mean_rank": 16.0
+      },
+      {
+        "task": 21,
+        "rmse_deg": 6.2534,
+        "r2": 0.4643,
+        "pearson": 0.8358,
+        "mean_rank": 17.333
+      },
+      {
+        "task": 8,
+        "rmse_deg": 4.97,
+        "r2": 0.0318,
+        "pearson": 0.8156,
+        "mean_rank": 18.0
+      },
+      {
+        "task": 10,
+        "rmse_deg": 4.4897,
+        "r2": 0.0349,
+        "pearson": 0.7586,
+        "mean_rank": 18.333
+      },
+      {
+        "task": 29,
+        "rmse_deg": 4.6626,
+        "r2": -0.0014,
+        "pearson": 0.7729,
+        "mean_rank": 19.0
+      },
+      {
+        "task": 11,
+        "rmse_deg": 8.0117,
+        "r2": 0.5318,
+        "pearson": 0.8006,
+        "mean_rank": 20.333
+      },
+      {
+        "task": 26,
+        "rmse_deg": 4.5119,
+        "r2": -0.1609,
+        "pearson": 0.7134,
+        "mean_rank": 20.333
+      },
+      {
+        "task": 4,
+        "rmse_deg": 7.67,
+        "r2": 0.4695,
+        "pearson": 0.7747,
+        "mean_rank": 20.667
+      },
+      {
+        "task": 23,
+        "rmse_deg": 10.2595,
+        "r2": 0.4723,
+        "pearson": 0.7869,
+        "mean_rank": 21.333
+      }
+    ],
+    "unavailable_records": [],
+    "repeat_definition": "native report job.repeat; matching trial EMG",
+    "evaluation_scope": "selected-task development comparison; repeat3 informed task selection",
+    "source_document_sha256": "4eb05c9b577a3058dcd2c42b938750d8a14de0172247d439ef9890e54056e117",
+    "selected_metrics_precision": "rounded values transcribed from source document; task order is frozen"
+  },
+  "experiment": {
+    "scope": "experiment",
+    "factor": "muscle_top25",
+    "condition": "subj001_wrist_nonassociated",
+    "baseline_config": "configs/motion_decoding/experiments/input_representation/features6/cnn_lstm.json",
+    "retained_channels": [
+      "BICl",
+      "BICs",
+      "TRClg",
+      "TRClt",
+      "BRD",
+      "PRNT"
+    ],
+    "comparison": "within-subject top25; joint four-angle output; full vs associated vs complementary muscles",
+    "input_history_ms": 390
+  },
+  "target_options": {
+    "angle": {}
+  },
+  "input_representation": "feature_sequence",
+  "features": [
+    "RMS",
+    "MAV",
+    "WL",
+    "DLD",
+    "RSM4",
+    "WAMP"
+  ],
+  "sequence_length": 20,
+  "feature_parameters": {
+    "DLD": {
+      "epsilon": 1e-12
+    },
+    "RSM4": {
+      "power_lambda": null
+    },
+    "WAMP": {
+      "threshold": 5.0
+    }
+  },
+  "allow_missing_repeats": false,
+  "channel_masking": {
+    "mode": "standardized_zero",
+    "channels": [
+      "FCR",
+      "FCU",
+      "ECR",
+      "ECU"
+    ]
+  }
+}
